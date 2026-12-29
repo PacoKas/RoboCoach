@@ -4,14 +4,19 @@
   "private": true,
   "type": "module",
   "description": "AI coach for WRO RoboMission teams, built on the PistaLibre simulator",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "setup": "node scripts/get-pistalibre.mjs && playwright install chromium",
+    "start": "node src/server.mjs",
     "judge": "node src/cli.mjs",
     "test": "node --test"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.14.0",
+    "@fontsource-variable/lexend": "^6.0.1",
+    "pdfjs-dist": "^6.5.438",
     "playwright": "1.63.0",
     "pyodide": "314.0.8"
   }

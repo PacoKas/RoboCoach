@@ -50,7 +50,17 @@ window.run = async ({ code, team = '', seed = 1, attempt = 1, level = 1, lang = 
   await ready;
   const log = [];
   let last = null, stop, timer;
-  const poses = [];
+  const poses = [], track = { robot: [], moved: [] }, seen = [];
+  // ten pictures per second to replay the run: the robot always, a piece only when it moved
+  const record = f => {
+    const t = +f[I.t].toFixed(1);
+    track.robot.push([t, Math.round(f[I.x]), Math.round(f[I.y]), Math.round(yawOf(f) * DEG)]);
+    for (let i = 0; i < D.NP; i++) {
+      const [x, y, , a, b, c, d] = f.subarray(OBJ + i * 7, OBJ + i * 7 + 7);
+      const now = [Math.round(x), Math.round(y), Math.round(Math.atan2(2 * (d * b - a * c), 1 - 2 * (b * b + c * c)) * DEG)];
+      if (seen[i]?.join() !== now.join()) { seen[i] = now; track.moved.push([t, i, ...now]); }
+    }
+  };
   const result = await new Promise(done => {
     const end = r => { clearTimeout(timer); clearTimeout(stop); current = null; done(r); };
     const kill = why => { boot(); end({ killed: why }); };
@@ -60,7 +70,7 @@ window.run = async ({ code, team = '', seed = 1, attempt = 1, level = 1, lang = 
       if (type === 'start') beat();
       else if (type === 'frames') {
         beat(); last = data.slice(-N);
-        for (let i = 0; i < data.length; i += N) { const f = data.subarray(i, i + N); poses.push([f[I.t], f[I.x], f[I.y], yawOf(f) * DEG]); }
+        for (let i = 0; i < data.length; i += N) { const f = data.subarray(i, i + N); poses.push([f[I.t], f[I.x], f[I.y], yawOf(f) * DEG]); if (poses.length % 5 === 1) record(f); }
       }
       else if ((type === 'log' || type === 'warn') && log.length < 200) log.push({ t: data.t, warning: type === 'warn', text: String(data.s).slice(0, 500) });
       else if (type === 'end') end(data);
@@ -76,11 +86,12 @@ window.run = async ({ code, team = '', seed = 1, attempt = 1, level = 1, lang = 
     return { valid: false, reason: 'score_mismatch', total: 0, max, log };
 
   const cause = Object.fromEntries(losses(result.rep, lang, robot, true).map(l => [l.id, l]));
+  const en = Object.fromEntries(losses(result.rep, 'en', robot, true).map(l => [l.id, l])); // which way it was missing, for the hints
   const explain = w => {
     const l = cause[w.id];
     return {
       id: w.id, name: nameOf(w.id, lang), points: w.pts, max: w.max, touched: w.why !== 'untouched',
-      cause: l?.cause ?? w.why, distance_mm: w.mm, line: l?.at?.top || l?.at?.ln || null, time_s: l?.at?.t ?? null,
+      cause: l?.cause ?? w.why, distance_mm: w.mm, direction: ['forward', 'back', 'left', 'right'].filter(d => new RegExp('further ' + d).test(en[w.id]?.need ?? '')), line: l?.at?.top || l?.at?.ln || null, time_s: l?.at?.t ?? null,
       what: l?.what ?? '', because: [l?.because, l?.from].filter(Boolean).join(' '), fix: l?.fix ?? '',
     };
   };
@@ -90,7 +101,7 @@ window.run = async ({ code, team = '', seed = 1, attempt = 1, level = 1, lang = 
   const moves = result.rep.moves.map((m, i, all) => ({ line: m.top || m.ln, asked_mm: Math.round(m.d), asked_deg: Math.round(m.a), ...place(at(Math.min(all[i + 1]?.t ?? 1e9, (m.end ?? result.t) + .2))) }));
   const pieces = D.makeObjects(seed).map((o, i) => ({ id: o.id, x: Math.round(last[OBJ + i * 7]), y: Math.round(last[OBJ + i * 7 + 1]) }));
   return {
-    moves, pieces, end: place(poses.at(-1)),
+    moves, pieces, track, end: place(poses.at(-1)),
     valid: true, total, max, time_s: result.t, error: result.err,
     missions: D.G.map(g => ({
       id: g.k, name: D.titulos[lang][g.k], max: g.max,
@@ -103,5 +114,5 @@ window.run = async ({ code, team = '', seed = 1, attempt = 1, level = 1, lang = 
 };
 // What a team can read on the mat before writing code: pieces, targets and the starting point.
 const middle = z => Array.isArray(z?.[0]) ? { x: Math.round(z.reduce((s, p) => s + p[0], 0) / z.length), y: Math.round(z.reduce((s, p) => s + p[1], 0) / z.length) } : null;
-window.layout = seed => ({ start: D.ROBOT0, pieces: D.makeObjects(seed).map(o => ({ id: o.id, x: o.x, y: o.y, width: o.w, height: o.h, target: middle(D.meta(o)) })) });
+window.layout = seed => ({ size: [2362, 1143], start: D.ROBOT0, pieces: D.makeObjects(seed).map(o => ({ id: o.id, kind: o.kind, x: o.x, y: o.y, name: { en: nameOf(o.id, 'en'), es: nameOf(o.id, 'es') }, color: o.color, a: Math.round(o.a * DEG), width: o.w, height: o.h, target: middle(D.meta(o)) })) });
 window.booted = ready.then(() => true);

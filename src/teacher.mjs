@@ -1,82 +1,34 @@
 // Teacher mode: writes a reference solution, runs it, reads the judge's sheet and tries again.
 // Its result is for the coach only. It must never be reachable from the students' mode.
+import { readFile } from 'node:fs/promises';
 import { chat } from './llm.mjs';
 import { text } from './sheet.mjs';
 
-export const SETUP = `from pybricks.hubs import PrimeHub
-from pybricks.pupdevices import Motor, ColorSensor
-from pybricks.parameters import Port, Direction, Stop, Color
-from pybricks.robotics import DriveBase
-from pybricks.tools import wait, StopWatch
-
-hub = PrimeHub()
-left_motor = Motor(Port.A, Direction.COUNTERCLOCKWISE)
-right_motor = Motor(Port.B)
-front_claw = Motor(Port.C, Direction.COUNTERCLOCKWISE, gears=[24, 40])
-back_claw = Motor(Port.D, Direction.COUNTERCLOCKWISE, gears=[24, 40])
-side_sensor = ColorSensor(Port.E)
-floor_sensor = ColorSensor(Port.F)
-robot = DriveBase(left_motor, right_motor, wheel_diameter=55.8, axle_track=88.6)
-hub.imu.settings(heading_correction=361.4)
-robot.use_gyro(True)
-robot.settings(400, 900, 180, 800)
-
-# Navigation: keeps track of where the robot should be on the mat
-from umath import atan2, degrees, sqrt, sin, cos, radians
-at = [2182, 571.5, 180]  # x, y, heading
-
-def face(heading):
-    robot.turn((at[2] - heading + 180) % 360 - 180)
-    at[2] = heading % 360
-
-def forward(mm):
-    robot.straight(mm)
-    at[0] += mm * cos(radians(at[2]))
-    at[1] += mm * sin(radians(at[2]))
-
-def go_to(x, y):  # turns towards the point and drives until the robot is on it
-    dx, dy = x - at[0], y - at[1]
-    if sqrt(dx * dx + dy * dy) > 1:
-        face(degrees(atan2(dy, dx)))
-        forward(sqrt(dx * dx + dy * dy))
-
-def close_claw():
-    front_claw.run_until_stalled(550, then=Stop.HOLD, duty_limit=50)
-
-def half_open():
-    front_claw.run_target(550, 50)
-
-def square_up():  # backs into the right wall, only from the start
-    back_claw.run_target(550, -24)
-    robot.drive(-120, 0)
-    wait(1500)
-    robot.stop()
-    wait(150)
-    robot.reset(0, 0)
-    robot.straight(120)
-    back_claw.run_until_stalled(550, then=Stop.HOLD, duty_limit=50)
-    close_claw()
-`;
+const LIBRARY = await readFile(new URL('./navigation.py', import.meta.url), 'utf8');
+export const SETUP = 'from team import *\n';
+/** The library, told where the pieces are on this mat. */
+export const team = map => LIBRARY + '\nblocks[:] = ' + JSON.stringify(map.pieces.map(p => [p.x, p.y, p.width / 2, p.height / 2, p.kind])) + '\n';
 
 const GUIDE = `You are an expert WRO RoboMission coach preparing a reference solution for the teacher.
-You write the part of a Pybricks program that goes after this fixed setup, which is added for you:
-${SETUP}
+You write a Pybricks program that uses a navigation library. The robot, motors and functions below are already imported; do not import or define them.
 THE MAT: coordinates in mm. x grows to the right (0 to 2362), y grows upwards (0 to 1143).
 Heading in degrees: 0 = right, 90 = up, 180 = left, 270 = down.
 
-THE ROBOT: "at" is the point midway between the wheels. Use ONLY these functions; they do the trigonometry for you:
-- square_up(): call it once, first. It removes the starting error and closes both claws.
-- go_to(x, y): turns to face the point and drives there. face(heading): turns on the spot. forward(mm): drives straight; negative goes backwards.
-- half_open(): opens the front claw enough to take or release a piece. close_claw(): grips.
-A gripped piece sits 90 mm ahead of the robot, in the direction it faces.
+THE ROBOT: "at" is the point midway between the wheels. These functions do the trigonometry for you, so do not calculate angles yourself:
+- square_up(): removes the starting error. Call it once, only at the very start of the program.
+- pick(x, y) or pick(x, y, heading): goes to a point 200 mm from the piece, faces it, grips it and backs up 110 mm. Pass the piece's own coordinates.
+- place(x, y) or place(x, y, heading): goes to a point 200 mm from the target, faces it, releases the piece centred there and backs up. Pass the target's own coordinates, adjusted if the judge says the piece ended off centre.
+- realign("top") or realign("bottom"): goes to x = 930 and backs into that wall, which removes the accumulated error. The robot drifts 5 to 10 mm on each long stretch, so use it before a precise pick or place far from the start. It is worth it before the microphone and the cables.
+- go_to(x, y): drives to a point. pick, place, realign and go_to already look for a route around the pieces, so you do not need waypoints.
+- face(heading), forward(mm) (negative is backwards), half_open(), close_claw(): for special cases.
 
-TO DELIVER ONE PIECE
-1. go_to a point about 200 mm away from the piece, on its free side and exactly aligned with it: for a piece near the top wall, same x and below it; for a piece near the bottom wall, same x and above it.
-2. face the piece, half_open(), forward(110) so the robot stops 90 mm before the piece, close_claw(), forward(-110).
-3. go_to a point about 200 mm away from the target, aligned with it, on a route that does not cross other pieces. Then face the target.
-4. forward until the robot is 90 mm before the target centre, half_open(), forward(-110), close_claw().
-The robot is about 90 mm to each side of "at" and the claw reaches about 110 mm ahead: keep that distance from walls and other pieces, also while turning. The aisle at y = 870 and the area around y = 300 are mostly free.
-A run lasts 120 s at most.
+HEADING
+- Leave the heading out: the library stands on the side with more room. Give one only if the judge shows that side failed.
+- The piece turns with the robot. If the judge says it is turned across the area, release it with another heading.
+TIME
+- A run lasts 120 s at most.
+
+If a piece ends near its target but not inside, the judge gives add_to_place: add those millimetres to the x and y you used in place().
 
 HOW TO WORK
 1. Plan the route with coordinates. Write each expected position as a short comment.
@@ -93,54 +45,105 @@ const TOOLS = [{
   },
 }];
 
-function feedback(s, ids) {
+// Straight stretches that went too close to a piece: the usual reason why something was hit.
+function tooClose(s, start, around, carried) {
+  const out = [];
+  let a = start;
+  for (const b of s.moves) {
+    const dx = b.x - a.x, dy = b.y - a.y, long = Math.hypot(dx, dy);
+    if (long > 60) for (const p of around) {
+      if (carried.includes(p.id)) continue;
+      const k = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / long ** 2));
+      const gap = Math.round(Math.hypot(p.x - a.x - k * dx, p.y - a.y - k * dy));
+      if (gap < 130) out.push(`from (${a.x}, ${a.y}) to (${b.x}, ${b.y}) passed ${gap} mm from ${p.id} at (${Math.round(p.x)}, ${Math.round(p.y)})`);
+    }
+    a = b;
+  }
+  return out.slice(0, 6);
+}
+
+function feedback(s, ids, start, around) {
   if (!s.valid) return text(s);
   const setup = SETUP.split("\n").length, line = n => n > setup ? n - setup : n;
   return JSON.stringify({
     score: s.total, max: s.max, error: s.error, time_s: s.time_s,
     lost: s.lost.filter(l => l.touched || ids.includes(l.id)).map(l => ({ id: l.id, points: `${l.points}/${l.max}`, what: l.what, because: l.because, fix: l.fix })),
-    pieces_now: s.pieces.filter(p => ids.includes(p.id)),
+    // the correction for place(): add it to the coordinates used
+    pieces_now: s.pieces.filter(p => ids.includes(p.id)).map(p => {
+      const { target: t } = around.find(q => q.id === p.id), l = s.lost.find(l => l.id === p.id);
+      return l && t && Math.hypot(t.x - p.x, t.y - p.y) < 120 ? { ...p, target: t, add_to_place: { x: t.x - p.x, y: t.y - p.y } } : { ...p, target: t };
+    }),
     robot_after_each_move: s.moves.slice(0, 60).map(m => ({ ...m, line: line(m.line) })),
     robot_end: s.end,
-    warnings: s.log.filter(l => l.warning).map(l => l.text).slice(0, 5),
+    stretches_too_close_to_a_piece: s.lost.some(l => l.touched) ? tooClose(s, start, around, ids) : [],
+    warnings: s.log.filter(l => l.warning || l.text.startsWith('NO FREE')).map(l => l.text).slice(0, 5),
   });
 }
 
+const DRAWS = [1, 2, 3, 4]; // a solution must work with every one of these starts, not only with the first
+
 /**
+ * Looks for a program that delivers the given pieces.
  * @param {object} o
  * @param {string[]} o.pieces ids of the pieces to deliver
+ * @param {string} [o.before] code that already works and must run first
+ * @param {string[]} [o.kept] pieces that "before" already delivers
  * @param {(step: object) => void} [o.onStep] called after each run
  */
-export async function solve(sim, { mat = 'elementary', pieces, runs = 6, seed = 1, onStep = () => {} }) {
-  const map = await sim.layout(mat, seed), goal = map.pieces.filter(p => pieces.includes(p.id));
+export async function solve(sim, { mat = 'elementary', pieces, before = '', kept = [], runs = 8, onStep = () => {} }) {
+  const map = await sim.layout(mat, DRAWS[0]), lib = team(map), goal = map.pieces.filter(p => pieces.includes(p.id)), needed = [...kept, ...pieces];
+  const first = before && await sim.run({ mat, code: SETUP + '\n' + before, team: lib });
+  const others = (first ? first.pieces.map(p => ({ ...p })) : map.pieces).filter(p => !pieces.includes(p.id)).map(({ id, x, y }) => ({ id, x, y }));
+  const start = first ? `Your program continues after code that already works. The robot is now at ${JSON.stringify(first.end)}. "at" is already up to date. Do not call square_up(). Send only the new code.` : `Robot start: ${JSON.stringify(map.start)} (a = heading). Start with square_up().`;
   const messages = [
     { role: 'system', content: GUIDE },
-    { role: 'user', content: `Robot start: ${JSON.stringify(map.start)} (a = heading).\nDeliver these pieces to their target: ${JSON.stringify(goal)}.\nOther pieces, do not touch: ${JSON.stringify(map.pieces.filter(p => !goal.includes(p)).map(({ id, x, y }) => ({ id, x, y })))}.\nYou have ${runs} runs.` },
+    { role: 'user', content: `${start}\nDeliver these pieces to their target: ${JSON.stringify(goal.map(({ id, x, y, width, height, target }) => ({ id, x, y, width, height, target })))}.\nOther pieces, do not touch them: ${JSON.stringify(others)}.\nYou have ${runs} runs.` },
   ];
+  const works = s => s.valid && !s.error && s.missions.at(-1).points === s.missions.at(-1).max && needed.every(id => !s.lost.some(l => l.id === id));
   const steps = [];
-  let best = null, stuck = 0;
-  const done = s => s.valid && !s.error && goal.every(g => !s.lost.some(l => l.id === g.id)) && !s.lost.some(l => l.touched);
+  let best = null, stuck = 0, last = '';
 
-  for (let turns = 0; steps.length < runs && turns < runs + 3; turns++) {
-    const { message } = await chat(messages, { tools: TOOLS, think: stuck >= 2 });
+  for (let turns = 0; steps.length < runs && turns < runs + 4; turns++) {
+    const { message } = await chat(messages, { tools: TOOLS, think: stuck >= 2, temperature: stuck ? 0.6 : 0.3 });
     const calls = message.tool_calls ?? [];
     messages.push({ role: 'assistant', content: message.content ?? '', ...(calls.length && { tool_calls: calls }) });
     if (!calls.length) { messages.push({ role: 'user', content: 'Call run_program with your program.' }); continue; }
     for (const call of calls) {
       let args, answer;
       try { args = JSON.parse(call.function.arguments); } catch { /* handled below */ }
-      if (typeof args?.code !== 'string') answer = 'Invalid call: send "reason" and "code".';
+      const body = typeof args?.code === 'string' ? args.code.trim() : '';
+      if (!body) answer = 'Invalid call: send "reason" and "code".';
       else if (steps.length >= runs) answer = 'No runs left.';
+      else if (body === last) { answer = 'That is the same program as before, so the result would be the same. Change what the evidence points to.'; stuck++; }
       else {
-        const code = SETUP + '\n' + args.code, sheet = await sim.run({ mat, code, seed });
-        const step = { run: steps.length + 1, reason: args.reason ?? '', code, sheet };
+        last = body;
+        const own = before ? before + '\n\n' + body : body, code = SETUP + '\n' + own;
+        let sheet = await sim.run({ mat, code, team: lib }), passed = works(sheet) ? 1 : 0;
+        if (passed) {
+          const more = await Promise.all(DRAWS.slice(1).map((n, i) => sim.run({ mat, code, team: lib, seed: n, attempt: n, slot: i % 3 })));
+          passed += more.filter(works).length;
+          sheet = more.find(s => !works(s)) ?? sheet; // show the model the start that fails
+        }
+        const step = { run: steps.length + 1, reason: args.reason ?? '', own, code, team: lib, sheet, passed, of: DRAWS.length };
         steps.push(step); onStep(step);
-        if (sheet.valid && (!best || sheet.total > best.sheet.total)) { best = step; stuck = 0; } else stuck++;
-        if (done(sheet)) return { solved: true, best, steps };
-        answer = feedback(sheet, pieces);
+        if (!best || passed > best.passed || passed === best.passed && sheet.total > best.sheet.total) { best = step; stuck = 0; } else stuck++;
+        if (passed === DRAWS.length) return { solved: true, best, steps };
+        answer = (passed ? `It worked in ${passed} of ${DRAWS.length} starts, so it is not reliable yet. This is a start that failed:\n` : '') + feedback(sheet, needed, map.start, map.pieces);
       }
       messages.push({ role: 'tool', tool_call_id: call.id, content: answer });
     }
   }
   return { solved: false, best, steps };
+}
+
+/** Adds one mission at a time. A mission that cannot be made reliable is left out, so the program never gets worse. */
+export async function solveInOrder(sim, { mat = 'elementary', order, runs = 5, onStep = () => {}, stop = () => false }) {
+  let before = '', best = null;
+  const kept = [], left = [];
+  for (const id of order) {
+    if (stop()) break;
+    const r = await solve(sim, { mat, pieces: [id], before, kept: [...kept], runs, onStep: s => onStep({ ...s, piece: id }) });
+    if (r.solved) { before = r.best.own; best = r.best; kept.push(id); } else left.push(id);
+  }
+  return { best, kept, left };
 }

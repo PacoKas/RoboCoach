@@ -40,7 +40,7 @@ async function serve(req, res) {
 }
 
 export class Simulator {
-  #server; #browser; #origin; #pages = new Map();
+  #server; #browser; #origin; #pages = new Map(); #closed = false;
 
   #inspect = inspect;
 
@@ -64,8 +64,15 @@ export class Simulator {
       await page.goto(`${this.#origin}/robocoach/harness.html?pista=${mat}`);
       await page.waitForFunction(() => window.booted, null, { timeout: 60000 });
       return { page, busy: Promise.resolve() };
-    })());
+    })().catch(e => { this.#pages.delete(key); throw e; }));
     return this.#pages.get(key);
+  }
+
+  async #recover(key) {
+    const old = await this.#pages.get(key)?.catch(() => null);
+    this.#pages.delete(key);
+    if (this.#browser.isConnected()) await old?.page.context().close().catch(() => {});
+    else { this.#pages.clear(); this.#browser = await chromium.launch(); }
   }
 
   /** Rewrites ports and wheel sizes for the mat's robot, as PistaLibre does when it opens an example. */
@@ -83,20 +90,25 @@ export class Simulator {
     if (!MATS.includes(mat)) throw Error('Unknown mat: ' + mat);
     const blocked = await this.#inspect(program.code, program.team);
     if (blocked.length) return { valid: false, reason: 'not_allowed', total: 0, blocked, log: [] };
-    const s = await this.#page(mat, slot);
-    const mine = s.busy.then(() => s.page.evaluate(p => window.run(p), program));
-    s.busy = mine.catch(() => {}); // one run at a time in each page
-    return mine;
+    for (let again = 1; ; again--) {
+      const s = await this.#page(mat, slot);
+      const mine = s.busy.then(() => s.page.evaluate(p => window.run(p), program));
+      s.busy = mine.catch(() => {}); // one run at a time in each page
+      try { return await mine; } catch (e) {
+        if (!again || this.#closed) throw e;
+        await this.#recover(mat + slot); // the browser or the page died: open it again and repeat the run
+      }
+    }
   }
 
   /** Several runs with different draws and starting errors, to tell a reliable program from a lucky one. */
-  async runMany(program, tries = 5, parallel = 3) {
+  async runMany(program, tries = 5, { parallel = 3, first = 0 } = {}) {
     const sheets = [];
     let next = 0;
     await Promise.all(Array.from({ length: Math.min(parallel, tries) }, async (_, slot) => {
       while (next < tries) {
         const i = next++;
-        sheets[i] = await this.run({ ...program, slot, seed: i + 1, attempt: i + 1 });
+        sheets[i] = await this.run({ ...program, slot: first + slot, seed: i + 1, attempt: i + 1 });
       }
     }));
     const totals = sheets.map(s => s.total);
@@ -104,6 +116,7 @@ export class Simulator {
   }
 
   async close() {
+    this.#closed = true;
     await this.#browser?.close();
     this.#server?.closeAllConnections();
     this.#server?.close();
