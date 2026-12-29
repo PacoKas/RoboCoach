@@ -42,8 +42,12 @@ async function serve(req, res) {
 export class Simulator {
   #server; #browser; #origin; #pages = new Map();
 
-  static async start() {
+  #inspect = inspect;
+
+  /** @param {{inspect?: typeof inspect}} [o] tests replace the program check to prove that the score count holds without it */
+  static async start(o = {}) {
     const sim = new Simulator();
+    if (o.inspect) sim.#inspect = o.inspect;
     sim.#server = createServer(serve);
     await new Promise(ok => sim.#server.listen(0, '127.0.0.1', ok));
     sim.#origin = `http://127.0.0.1:${sim.#server.address().port}`;
@@ -69,10 +73,15 @@ export class Simulator {
     return (await this.#page(mat, 0)).page.evaluate(c => window.adapt(c), code);
   }
 
+  /** Where the pieces, their targets and the robot are at the start. */
+  async layout(mat, seed = 1) {
+    return (await this.#page(mat, 0)).page.evaluate(s => window.layout(s), seed);
+  }
+
   /** One official-style run. The same input always gives the same sheet. */
   async run({ mat = 'elementary', slot = 0, ...program }) {
     if (!MATS.includes(mat)) throw Error('Unknown mat: ' + mat);
-    const blocked = await inspect(program.code, program.team);
+    const blocked = await this.#inspect(program.code, program.team);
     if (blocked.length) return { valid: false, reason: 'not_allowed', total: 0, blocked, log: [] };
     const s = await this.#page(mat, slot);
     const mine = s.busy.then(() => s.page.evaluate(p => window.run(p), program));

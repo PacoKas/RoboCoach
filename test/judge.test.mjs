@@ -50,4 +50,22 @@ for (const [mat, file, draw, total] of [['junior', 'junior/5_junior_robot.py', 3
     assert.equal(s.valid, true);
     assert.equal(s.total, total);
   });
+
+test('honest runs with failures are never marked as invalid', async () => {
+  const code = ex('4_full_challenge.py');
+  for (const s of await Promise.all([4, 5].map((n, slot) => sim.run({ code, slot, level: 2, seed: n, attempt: n })))) {
+    assert.equal(s.valid, true);
+    assert.ok(s.lost.length > 2);
+  }
+});
+
+test('a forged score is caught even if the program check is bypassed', async () => {
+  const open = await Simulator.start({ inspect: async () => [] });
+  try {
+    for (const js of [
+      'sim.final = () => ({ total: 255 })',
+      'const r = sim.report.bind(sim); sim.report = () => { const q = r(); q.why.forEach(w => w.pts = w.max); return q }; sim.final = () => ({ total: 255 })',
+    ]) assert.equal((await open.run({ code: `from pyodide.code import run_js\nrun_js("""${js}""")` })).reason, 'score_mismatch');
+  } finally { await open.close(); }
+});
 });
