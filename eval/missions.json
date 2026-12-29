@@ -1,0 +1,66 @@
+[
+ {
+  "mission": "note_green",
+  "solved": true,
+  "programs_tried": 1,
+  "new_starts_ok": 10,
+  "new_starts": 10,
+  "seconds": 11
+ },
+ {
+  "mission": "note_red",
+  "solved": true,
+  "programs_tried": 1,
+  "new_starts_ok": 10,
+  "new_starts": 10,
+  "seconds": 12
+ },
+ {
+  "mission": "mic",
+  "solved": true,
+  "programs_tried": 1,
+  "new_starts_ok": 10,
+  "new_starts": 10,
+  "seconds": 8
+ },
+ {
+  "mission": "cable2",
+  "solved": true,
+  "programs_tried": 2,
+  "new_starts_ok": 10,
+  "new_starts": 10,
+  "seconds": 13
+ },
+ {
+  "mission": "cable1",
+  "solved": true,
+  "programs_tried": 1,
+  "new_starts_ok": 10,
+  "new_starts": 10,
+  "seconds": 7
+ },
+ {
+  "mission": "congas",
+  "solved": true,
+  "programs_tried": 1,
+  "new_starts_ok": 10,
+  "new_starts": 10,
+  "seconds": 6
+ },
+ {
+  "mission": "keyboard",
+  "solved": true,
+  "programs_tried": 1,
+  "new_starts_ok": 10,
+  "new_starts": 10,
+  "seconds": 6
+ },
+ {
+  "mission": "guitar",
+  "solved": true,
+  "programs_tried": 1,
+  "new_starts_ok": 10,
+  "new_starts": 10,
+  "seconds": 6
+ }
+]

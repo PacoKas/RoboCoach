@@ -26,7 +26,8 @@ function boot() {
 boot();
 
 // Scores the run again from the pieces' last recorded positions and compares it, piece by piece, with the report.
-// A raised piece may be in the claw or leaning on something, and the positions alone cannot tell, so both are accepted.
+// The positions alone cannot tell if a piece is still in the claw, so a report may give fewer points than this count,
+// but never more: that would be a forged score.
 function matches(why, frame, seed) {
   const count = raisedIsHeld => {
     const objs = D.makeObjects(seed);
@@ -41,7 +42,7 @@ function matches(why, frame, seed) {
     return Object.fromEntries(D.reasons(objs, D.makeObjects(seed)).map(w => [w.id, w.pts]));
   };
   const held = count(true), free = count(false);
-  return why.length === Object.keys(held).length && why.every(w => w.pts === held[w.id] || w.pts === free[w.id]);
+  return why.length === Object.keys(held).length && why.every(w => w.id in held && w.pts <= Math.max(held[w.id], free[w.id]));
 }
 
 window.adapt = code => propio(code, robot);

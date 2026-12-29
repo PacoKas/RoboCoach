@@ -163,6 +163,8 @@ def pick(x, y, heading=None):  # takes the piece at (x, y); without a heading it
         carried.append(piece)
         if piece[4] in ("mic", "cable"):  # tall or long pieces: turn slowly
             robot.settings(400, 700, 150, 500)
+            if piece[4] == "mic":
+                robot.settings(280, 250, 90, 180)
 
 
 def place(x, y, heading=None):  # leaves the gripped piece centred on (x, y)
@@ -175,8 +177,17 @@ def place(x, y, heading=None):  # leaves the gripped piece centred on (x, y)
     go_to(x - 200 * c, y - 200 * s)
     face(heading)
     forward(200 - reach)
-    front_claw.run_target(550, opening)
-    forward(reach - 200)
+    if piece[4] == "mic":  # tall: let it settle and open slowly so it does not fall
+        wait(300)
+        front_claw.run_target(150, opening)
+        wait(300)
+        robot.settings(120, 300, 150, 500)
+        forward(-30)
+        robot.settings(400, 700, 150, 500)
+        forward(reach - 170)
+    else:
+        front_claw.run_target(550, opening)
+        forward(reach - 200)
     close_claw()
     robot.settings(*FAST)
     carried.clear()

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoboCoach</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="logo" href="/"><img src="icon.svg" alt="" width="36" height="36">RoboCoach</a>
+  <nav>
+    <button id="go-team" data-t="nav_team"></button>
+    <button id="go-coach" data-t="nav_coach"></button>
+  </nav>
+  <button id="lang"></button>
+</header>
+
+<main id="team">
+  <section class="hero">
+    <div>
+      <h1 data-t="team_title"></h1>
+      <p data-t="team_intro"></p>
+      <form id="check">
+        <label for="program" data-t="program"></label>
+        <textarea id="program" rows="5" spellcheck="false" required></textarea>
+        <p class="note" data-t="program_note"></p>
+        <button class="main" data-t="check"></button>
+        <p class="error" role="alert"></p>
+      </form>
+    </div>
+    <figure><img src="mat.jpg" alt="" data-alt="mat_alt"></figure>
+  </section>
+  <section id="result" class="split" hidden>
+    <div>
+      <h2 id="score"></h2>
+      <p id="summary"></p>
+      <ul id="missions"></ul>
+      <ul id="lost"></ul>
+    </div>
+    <div id="coachbox">
+      <h2 data-t="hints"></h2>
+      <ol id="hints"></ol>
+      <button class="main" id="hint"></button>
+      <form id="ask">
+        <label for="question" data-t="ask"></label>
+        <div class="row"><input id="question" maxlength="400" autocomplete="off" required><button data-t="send"></button></div>
+      </form>
+      <div id="talk" aria-live="polite"></div>
+      <p class="error" role="alert"></p>
+    </div>
+  </section>
+  <section class="rules3"><h2 data-t="promise"></h2><ul><li data-t="promise1"></li><li data-t="promise2"></li><li data-t="promise3"></li></ul></section>
+</main>
+
+<main id="coach" hidden>
+  <form id="login" class="narrow">
+    <h1 data-t="login_title"></h1>
+    <p data-t="login_text"></p>
+    <label for="pin">PIN</label>
+    <div class="row"><input id="pin" type="password" inputmode="numeric" autocomplete="off" required><button class="main" data-t="enter"></button></div>
+    <p class="error" role="alert"></p>
+  </form>
+  <div id="office" hidden>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="solve" data-t="tab_solve"></button>
+      <button role="tab" data-tab="book" data-t="tab_book"></button>
+      <button role="tab" data-tab="plan" data-t="tab_plan"></button>
+      <button id="logout" data-t="logout"></button>
+    </div>
+
+    <section id="solve" class="pane">
+      <h1 data-t="solve_title"></h1>
+      <p data-t="solve_intro"></p>
+      <form id="problem-form">
+        <label for="problem" data-t="problem"></label>
+        <textarea id="problem" rows="3" maxlength="600" required></textarea>
+        <div id="ideas" class="chips"></div>
+        <details><summary data-t="attach"></summary><textarea id="team-program" rows="3" spellcheck="false" aria-label="PistaLibre"></textarea></details>
+        <button class="main" data-t="solve_go"></button>
+        <p class="error" role="alert"></p>
+      </form>
+      <ol id="log" aria-live="polite"></ol>
+      <div id="answer" hidden>
+        <h2 id="verdict"></h2>
+        <div class="wide"><svg id="mat" viewBox="0 0 2362 1143" role="img"></svg></div>
+        <div class="row player"><button id="play"></button><input type="range" id="time" min="0" value="0" step="0.1"><output id="clock"></output></div>
+        <div id="lesson"></div>
+        <details id="code"><summary data-t="see_code"></summary><p data-t="code_note"></p><p><a id="open-pl" target="_blank" rel="noopener" data-t="open_pl"></a></p><pre></pre></details>
+      </div>
+    </section>
+
+    <section id="book" class="pane" hidden>
+      <h1 data-t="book_title"></h1>
+      <p data-t="book_intro"></p>
+      <form id="book-form">
+        <label for="pdf" data-t="pdf"></label>
+        <input type="file" id="pdf" accept="application/pdf" required>
+        <button class="main" data-t="read"></button>
+        <p class="error" role="alert"></p>
+      </form>
+      <div id="rules"></div>
+    </section>
+
+    <section id="plan" class="pane" hidden>
+      <h1 data-t="plan_title"></h1>
+      <form id="plan-form" class="fields">
+        <label><span data-t="age"></span><input type="number" id="age" min="8" max="19" value="11" required></label>
+        <label><span data-t="weeks"></span><input type="number" id="weeks" min="1" max="16" value="6" required></label>
+        <label><span data-t="sessions"></span><input type="number" id="sessions" min="1" max="6" value="2" required></label>
+        <label><span data-t="minutes"></span><input type="number" id="minutes" min="30" max="240" step="15" value="90" required></label>
+        <label><span data-t="level"></span><select id="level"><option value="new" data-t="level_new"></option><option value="some" data-t="level_some"></option><option value="expert" data-t="level_expert"></option></select></label>
+        <button class="main" data-t="plan_go"></button>
+        <p class="error" role="alert"></p>
+      </form>
+      <div id="weeks-out"></div>
+    </section>
+  </div>
+</main>
+<footer data-t="footer"></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
