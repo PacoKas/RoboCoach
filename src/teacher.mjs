@@ -47,7 +47,7 @@ const TOOLS = [{
   function: {
     name: 'run_program',
     description: 'Runs the program in the simulator and returns the judge\'s sheet.',
-    parameters: { type: 'object', properties: { reason: { type: 'string', description: 'One short sentence for a teacher: what you will try and why. Plain words, no function names.' }, code: { type: 'string', description: 'Python code that goes after the fixed setup.' } }, required: ['reason', 'code'] },
+    parameters: { type: 'object', properties: { reason: { type: 'string', description: 'One short sentence for a teacher: what you will try and why. Plain words: never mention pick, place, square_up, realign or coordinates.' }, code: { type: 'string', description: 'Python code that goes after the fixed setup.' } }, required: ['reason', 'code'] },
   },
 }];
 
@@ -137,7 +137,7 @@ export async function solve(sim, { mat = 'elementary', pieces, before = '', kept
           passed += more.filter(works).length;
           sheet = more.find(s => !works(s)) ?? sheet; // show the model the start that fails
         }
-        const step = { run: steps.length + 1, reason: args.reason ?? '', own, code, team: lib, sheet, passed, of: DRAWS.length };
+        const step = { run: steps.length + 1, reason: /\b(pick|place|square_?up|realign|heading)\b|[({]\d/i.test(args.reason ?? '') ? '' : args.reason ?? '', own, code, team: lib, sheet, passed, of: DRAWS.length };
         steps.push(step); onStep(step);
         if (!best || passed > best.passed || passed === best.passed && sheet.total > best.sheet.total) { best = step; stuck = 0; } else stuck++;
         if (passed === DRAWS.length) return { solved: true, best, steps };
