@@ -1,11 +1,19 @@
 [
  {
-  "mission": "note_green",
+  "mission": "note_black",
   "solved": true,
   "programs_tried": 1,
   "new_starts_ok": 10,
   "new_starts": 10,
-  "seconds": 11
+  "seconds": 14
+ },
+ {
+  "mission": "note_yellow",
+  "solved": true,
+  "programs_tried": 1,
+  "new_starts_ok": 10,
+  "new_starts": 10,
+  "seconds": 13
  },
  {
   "mission": "note_red",
@@ -13,10 +21,18 @@
   "programs_tried": 1,
   "new_starts_ok": 10,
   "new_starts": 10,
-  "seconds": 12
+  "seconds": 5
  },
  {
-  "mission": "mic",
+  "mission": "note_green",
+  "solved": true,
+  "programs_tried": 1,
+  "new_starts_ok": 10,
+  "new_starts": 10,
+  "seconds": 7
+ },
+ {
+  "mission": "note_blue",
   "solved": true,
   "programs_tried": 1,
   "new_starts_ok": 10,
@@ -24,15 +40,31 @@
   "seconds": 8
  },
  {
-  "mission": "cable2",
+  "mission": "note_white",
   "solved": true,
-  "programs_tried": 2,
+  "programs_tried": 1,
   "new_starts_ok": 10,
   "new_starts": 10,
-  "seconds": 13
+  "seconds": 6
  },
  {
   "mission": "cable1",
+  "solved": true,
+  "programs_tried": 1,
+  "new_starts_ok": 9,
+  "new_starts": 10,
+  "seconds": 6
+ },
+ {
+  "mission": "mic",
+  "solved": true,
+  "programs_tried": 3,
+  "new_starts_ok": 10,
+  "new_starts": 10,
+  "seconds": 98
+ },
+ {
+  "mission": "cable2",
   "solved": true,
   "programs_tried": 1,
   "new_starts_ok": 10,
@@ -42,18 +74,10 @@
  {
   "mission": "congas",
   "solved": true,
-  "programs_tried": 1,
-  "new_starts_ok": 10,
+  "programs_tried": 3,
+  "new_starts_ok": 9,
   "new_starts": 10,
-  "seconds": 6
- },
- {
-  "mission": "keyboard",
-  "solved": true,
-  "programs_tried": 1,
-  "new_starts_ok": 10,
-  "new_starts": 10,
-  "seconds": 6
+  "seconds": 15
  },
  {
   "mission": "guitar",
@@ -61,6 +85,14 @@
   "programs_tried": 1,
   "new_starts_ok": 10,
   "new_starts": 10,
-  "seconds": 6
+  "seconds": 5
+ },
+ {
+  "mission": "keyboard",
+  "solved": true,
+  "programs_tried": 1,
+  "new_starts_ok": 10,
+  "new_starts": 10,
+  "seconds": 4
  }
 ]

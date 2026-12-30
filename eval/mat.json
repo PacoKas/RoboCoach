@@ -1,0 +1,80 @@
+[
+ {
+  "attempt": 1,
+  "pieces": 12,
+  "of": 12,
+  "left": [],
+  "points": 255,
+  "robot_seconds": 119,
+  "programs_tried": 8,
+  "new_starts_ok": 20,
+  "new_starts": 20,
+  "new_starts_average": 255,
+  "seconds": 137
+ },
+ {
+  "attempt": 2,
+  "pieces": 12,
+  "of": 12,
+  "left": [],
+  "points": 255,
+  "robot_seconds": 116,
+  "programs_tried": 6,
+  "new_starts_ok": 20,
+  "new_starts": 20,
+  "new_starts_average": 255,
+  "seconds": 100
+ },
+ {
+  "attempt": 3,
+  "pieces": 12,
+  "of": 12,
+  "left": [],
+  "points": 255,
+  "robot_seconds": 117,
+  "programs_tried": 7,
+  "new_starts_ok": 19,
+  "new_starts": 20,
+  "new_starts_average": 255,
+  "seconds": 123
+ },
+ {
+  "attempt": 4,
+  "pieces": 12,
+  "of": 12,
+  "left": [],
+  "points": 255,
+  "robot_seconds": 116,
+  "programs_tried": 7,
+  "new_starts_ok": 20,
+  "new_starts": 20,
+  "new_starts_average": 255,
+  "seconds": 123
+ },
+ {
+  "attempt": 5,
+  "pieces": 12,
+  "of": 12,
+  "left": [],
+  "points": 255,
+  "robot_seconds": 116,
+  "programs_tried": 6,
+  "new_starts_ok": 20,
+  "new_starts": 20,
+  "new_starts_average": 255,
+  "seconds": 102
+ },
+ {
+  "attempt": 6,
+  "pieces": 12,
+  "of": 12,
+  "left": [],
+  "points": 255,
+  "robot_seconds": 117,
+  "programs_tried": 7,
+  "new_starts_ok": 19,
+  "new_starts": 20,
+  "new_starts_average": 255,
+  "seconds": 106
+ }
+]

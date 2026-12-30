@@ -17,25 +17,46 @@ floor_sensor = ColorSensor(Port.F)
 robot = DriveBase(left_motor, right_motor, wheel_diameter=55.8, axle_track=88.6)
 hub.imu.settings(heading_correction=361.4)
 robot.use_gyro(True)
-FAST = (450, 1000, 190, 800)
+FAST = (440, 1500, 400, 1800)
+SLOW = (440, 1200, 280, 1000)    # with a cable, which is long
+GENTLE = (400, 600, 160, 400)    # with the microphone, which is tall
 robot.settings(*FAST)
 
 STEP = 40            # size of the squares used to look for a route, mm
 WALL = 115           # closest the robot's centre may be to a wall
 at = [2182, 571.5, 180]  # where the robot should be: x, y, heading
 blocks = []          # pieces on the mat: [x, y, half width, half height, kind]
-carried = []
+carried = []         # what each claw holds: [claw, piece]
+notes = {"red": (1494.5, 1059.5), "green": (1626.5, 1059.5)}  # these two never change place; read_notes() adds the rest
+WHITE = Color(0, 0, 65)  # from this distance the sensor sees white as gray
+side_sensor.detectable_colors([Color.BLUE, Color.YELLOW, WHITE, Color.BLACK])
+
+
+zero = [180]         # heading of the robot when its gyro reads 0
+
+
+def follow(readings):  # adds what the wheels and the gyro really measured until the movement ends and the robot is still
+    before, still = robot.distance(), 0
+    while still < readings:
+        still = still + 1 if robot.done() else 0
+        wait(10)
+        now, a = robot.distance(), radians(zero[0] - robot.angle())
+        at[0] += (now - before) * cos(a)
+        at[1] += (now - before) * sin(a)
+        before = now
 
 
 def face(heading):
-    robot.turn((at[2] - heading + 180) % 360 - 180)
+    turn = (at[2] - heading + 180) % 360 - 180
     at[2] = heading % 360
+    if abs(turn) > 0.3:
+        robot.turn(turn, wait=False)
+        follow(4)
 
 
 def forward(mm):
-    robot.straight(mm)
-    at[0] += mm * cos(radians(at[2]))
-    at[1] += mm * sin(radians(at[2]))
+    robot.straight(mm, wait=False)
+    follow(2)
 
 
 def gap(x, y):  # free space between a point and the nearest piece
@@ -107,26 +128,29 @@ def go_to(x, y):
             forward(sqrt(dx * dx + dy * dy))
 
 
-def close_claw():
-    front_claw.run_until_stalled(550, then=Stop.HOLD, duty_limit=50)
+EYE = 57            # floor sensor ahead of the wheels, mm
 
 
-def half_open():
-    front_claw.run_target(550, 50)
+CLAWS = {"front": front_claw, "back": back_claw}
 
 
-def tuck_back_claw():
-    back_claw.run_until_stalled(550, then=Stop.HOLD, duty_limit=50)
+def close_claw(claw="front", speed=900):
+    CLAWS[claw].run_until_stalled(speed, then=Stop.HOLD, duty_limit=50)
 
 
-# How each kind of piece is held: distance from the wheels to the piece, claw angle to approach it, claw angle to let go
-HOLD = {"note": (90, 50, 50), "inst": (90, 50, 50), "mic": (115, 50, 35), "cable": (100, 6, 11)}
+def half_open(claw="front"):
+    CLAWS[claw].run_target(900, 50)
 
 
-def side(x, y, wanted, mine=None):  # heading from which the robot has the most room to reach (x, y)
+# How each kind of piece is held: distance from the wheels to the piece when gripping it and when leaving it,
+# claw angle to approach it, claw angle to let go, and free space needed to turn in front of it
+HOLD = {"note": (90, 95, 50, 50, 172), "inst": (90, 90, 50, 50, 175), "mic": (115, 113, 50, 35, 200), "cable": (100, 100, 6, 11, 200)}
+
+
+def side(x, y, wanted, mine=None, room_to_turn=200):  # heading from which the robot has the most room to reach (x, y)
     best, room = 270, -999
     for h in ([wanted] if wanted is not None else [270, 90, 180, 0]):
-        px, py = x - 200 * cos(radians(h)), y - 200 * sin(radians(h))
+        px, py = x - room_to_turn * cos(radians(h)), y - room_to_turn * sin(radians(h))
         others = [b for b in blocks if b is not mine]
         free = min([max(abs(px - b[0]) - b[2], abs(py - b[1]) - b[3]) for b in others] + [150])
         wall = min(px, 2362 - px, py, 1143 - py) - 110
@@ -136,7 +160,7 @@ def side(x, y, wanted, mine=None):  # heading from which the robot has the most 
         if r > room:
             best, room = h, r
     if room < -10:
-        print("NO FREE SPACE to stand", 200, "mm from", round(x), round(y), "with heading", best)
+        print("NO FREE SPACE to stand", room_to_turn, "mm from", round(x), round(y), "with heading", best)
     return best
 
 
@@ -147,75 +171,146 @@ def near_piece(x, y):
     return None
 
 
-def pick(x, y, heading=None):  # takes the piece at (x, y); without a heading it uses the side with more room
+def read_notes():  # passes in front of the notes that change place and reads their colours with the side sensor
+    names = {Color.BLUE: "blue", Color.YELLOW: "yellow", WHITE: "white", Color.BLACK: "black"}
+    for x in (2060, 1890, 1758, 1363, 1231):
+        px, py = x + 48, 955  # the sensor is 48 mm ahead of the wheels and looks to the right
+        face(degrees(atan2(py - at[1], px - at[0])))
+        forward(sqrt((px - at[0]) ** 2 + (py - at[1]) ** 2))
+        if x < 2000:
+            face(180)
+            color = side_sensor.color()
+            if color in names:
+                notes[names[color]] = (x + 0.5, 1059.5)
+    missing = [n for n in names.values() if n not in notes]
+    if missing:
+        print("NOT READ:", missing)
+    go_to(at[0] - 100, 895)
+
+
+def approach(heading, claw):  # the back claw works in reverse
+    face(heading if claw == "front" else heading + 180)
+
+
+def advance(x, y, distance, heading, claw):  # moves until the piece's point (x, y) is at that distance from the wheels
+    mm = (x - at[0]) * cos(radians(heading)) + (y - at[1]) * sin(radians(heading)) - distance
+    forward(mm if claw == "front" else -mm)
+
+
+def pace():  # as fast as the most delicate piece in the claws allows
+    kinds = [p[4] for _, p in carried]
+    robot.settings(*(GENTLE if "mic" in kinds else SLOW if "cable" in kinds else FAST))
+
+
+def pick(x, y, heading=None, claw="front"):  # takes the piece at (x, y); without a heading it uses the side with more room
     piece = near_piece(x, y)
-    heading = side(x, y, heading, piece)
+    reach, _, opening, _, space = HOLD.get(piece[4] if piece else "note")
+    heading = side(x, y, heading, piece, space)
     c, s = cos(radians(heading)), sin(radians(heading))
-    reach, opening = HOLD.get(piece[4] if piece else "note", HOLD["note"])[:2]
-    go_to(x - 200 * c, y - 200 * s)
-    face(heading)
-    front_claw.run_target(550, opening)
-    forward(200 - reach)
-    close_claw()
-    forward(reach - 200)
+    go_to(x - space * c, y - space * s)
+    approach(heading, claw)  # the claw opens after turning, so it does not sweep the pieces next to it
+    CLAWS[claw].run_target(900, opening)
+    advance(x, y, reach, heading, claw)
+    close_claw(claw, 550 if piece and piece[4] in ("mic", "cable") else 900)
     if piece:
         blocks.remove(piece)
-        carried.append(piece)
-        if piece[4] in ("mic", "cable"):  # tall or long pieces: turn slowly
-            robot.settings(400, 700, 150, 500)
-            if piece[4] == "mic":
-                robot.settings(280, 250, 90, 180)
+        carried.append([claw, piece])
+        pace()
+    advance(x, y, space, heading, claw)
 
 
-def place(x, y, heading=None):  # leaves the gripped piece centred on (x, y)
-    if heading is None:  # targets by the left wall are reached facing it
-        heading = 180 if x < 420 else side(x, y, None)
+def place(x, y, heading=None, claw="front"):  # leaves the piece of that claw centred on (x, y)
+    held = [c for c in carried if c[0] == claw]
+    piece = held[0][1] if held else [x, y, 40, 40, "note"]
+    _, reach, _, opening, space = HOLD[piece[4]]
+    if heading is None:  # targets by the left wall are reached from the right
+        heading = 180 if x < 420 else side(x, y, None, None, space)
     c, s = cos(radians(heading)), sin(radians(heading))
-    piece = carried.pop() if carried else [x, y, 40, 40, "note"]
-    carried.append(piece)
-    reach, _, opening = HOLD.get(piece[4], HOLD["note"])
-    go_to(x - 200 * c, y - 200 * s)
-    face(heading)
-    forward(200 - reach)
-    if piece[4] == "mic":  # tall: let it settle and open slowly so it does not fall
-        wait(300)
-        front_claw.run_target(150, opening)
-        wait(300)
-        robot.settings(120, 300, 150, 500)
-        forward(-30)
-        robot.settings(400, 700, 150, 500)
-        forward(reach - 170)
+    go_to(x - space * c, y - space * s)
+    approach(heading, claw)
+    if piece[4] == "mic":  # tall: arrive slowly, let it settle and open slowly so it does not fall
+        robot.settings(250, 300, 150, 500)
+        advance(x, y, reach, heading, claw)
+        wait(200)
+        CLAWS[claw].run_target(400, opening)
+        wait(200)
     else:
-        front_claw.run_target(550, opening)
-        forward(reach - 200)
-    close_claw()
-    robot.settings(*FAST)
-    carried.clear()
-    w = max(piece[2], piece[3])
-    blocks.append([x, y, w, w, piece[4]])
+        advance(x, y, reach, heading, claw)
+        CLAWS[claw].run_target(550 if piece[4] == "cable" else 900, opening)
+        if piece[4] == "cable":  # let it settle and leave slowly, or the claw drags it
+            wait(150)
+            robot.settings(200, 400, 280, 1000)
+            advance(x, y, reach + 45, heading, claw)
+            pace()
+    advance(x, y, space, heading, claw)
+    CLAWS[claw].run_target(900, 95, wait=False)
+    if held:
+        carried.remove(held[0])
+    pace()
+    wide, deep = max(piece[2], piece[3]), min(piece[2], piece[3])
+    blocks.append([x, y, wide, deep, piece[4]] if heading in (90, 270) else [x, y, deep, wide, piece[4]])
 
 
-def back_into_wall(ms):
-    back_claw.run_target(550, -24)  # so the wall touches the robot, not the claw
-    robot.drive(-120, 0)
-    wait(ms)
+def push(x1, y1, x2, y2):  # goes to the first point and drives to the second with the arms straight, pushing what is in between
+    go_to(x1, y1)
+    front_claw.run_target(900, 62, wait=False)
+    face(degrees(atan2(y2 - y1, x2 - x1)))
+    robot.settings(330, 700, 190, 800)
+    pushed = [b for b in blocks if b[4] == "inst" and abs((b[0] - x1) * (y2 - y1) - (b[1] - y1) * (x2 - x1)) < 60 * sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2)]
+    forward(sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2))
+    front_claw.run_target(900, 40)  # let go before leaving, or the claw drags the last piece
+    forward(-60)
+    pace()
+    for b in pushed:
+        blocks.remove(b)
+
+
+def back_into_wall(gap):  # gap: distance to the wall, mm
+    back_claw.run_target(900, -24)  # so the wall touches the robot, not the claw
+    robot.drive(-200, 0)
+    wait(gap * 5 + 300)
     robot.stop()
     wait(150)
     robot.reset(0, 0)
+    zero[0] = at[2]
 
 
 def realign(wall, x=930):  # backs into the "top" or "bottom" wall at x, to remove the accumulated error
     top = wall == "top"
     go_to(x, 923 if top else 220)
     face(270 if top else 90)
-    back_into_wall(1700)
+    back_into_wall(160)
     at[1] = 1083 if top else 60
-    forward(140)
-    tuck_back_claw()
+    forward(110)
+    close_claw("back")
+
+
+def find_line(x):  # crosses the black line at x going right, close to the bottom wall, and corrects the position with it
+    if at[1] < 245:  # far enough to turn without touching the pieces by the wall
+        face(90)
+        forward(250 - at[1])
+    face(0)
+    forward(max(0, x - 95 - at[0]))  # the floor sensor goes ahead of the wheels
+    start, inside = robot.distance(), []
+    robot.settings(150, 800, 190, 800)
+    robot.straight(75, wait=False)
+    here = at[0]
+    while not robot.done():
+        if floor_sensor.reflection() < 45:
+            inside.append(robot.distance() - start)
+        wait(4)
+    pace()
+    at[0] = here + robot.distance() - start
+    if inside and inside[-1] - inside[0] < 40:
+        seen = here + (inside[0] + inside[-1]) / 2 + EYE  # where the line would be if the position were right
+        at[0] += x - seen
+    else:
+        print("LINE NOT FOUND near x =", x)
 
 
 def square_up():  # backs into the right wall, only from the start
-    back_into_wall(1500)
-    robot.straight(120)
-    tuck_back_claw()
+    back_into_wall(120)
+    at[0] = 2302
+    forward(120)
+    close_claw("back")
     close_claw()

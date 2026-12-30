@@ -5,14 +5,15 @@
   "type": "module",
   "description": "AI coach for WRO RoboMission teams, built on the PistaLibre simulator",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "setup": "node scripts/get-pistalibre.mjs && playwright install chromium",
     "start": "node src/server.mjs",
     "judge": "node src/cli.mjs",
     "test": "node --test",
-    "eval": "node eval/run.mjs"
+    "eval": "node eval/run.mjs",
+    "open": "node src/open.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.14.0",

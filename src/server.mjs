@@ -100,10 +100,10 @@ export async function start({ port = 8200, host = '127.0.0.1', pin = String(rand
       res.on('close', () => { gone = true; });
       res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' });
       const send = o => { if (!gone) res.write(JSON.stringify(o) + '\n'); };
-      const brief = s => ({ run: s.run, piece: s.piece, reason: s.reason, passed: s.passed, of: s.of, total: s.sheet.total, max: s.sheet.max, failed: (s.sheet.lost ?? []).filter(l => l.touched).slice(0, 2).map(l => `${l.name}: ${l.what}`) });
+      const brief = s => ({ run: s.run, pieces: s.pieces, reason: s.reason, passed: s.passed, of: s.of, total: s.sheet.total, max: s.sheet.max, failed: (s.sheet.lost ?? []).filter(l => l.touched).slice(0, 2).map(l => `${l.name}: ${l.what}`) });
       try {
         const r = await help(sim, { problem, program: p, lang: lang(b), stop: () => gone, onEvent: e => send(e.step ? { step: brief(e.step) } : e) });
-        if (r?.pieces.length) send({ done: { solved: r.solved, kept: r.kept, left: r.left, lesson: r.lesson, total: r.best?.sheet.total, time_s: r.best?.sheet.time_s, track: r.best?.sheet.track, code: r.best?.code, library: r.best?.team } });
+        if (r?.pieces.length) send({ done: { solved: r.solved, kept: r.kept, left: r.left, lesson: r.lesson, total: r.best?.sheet.total, time_s: r.best?.sheet.time_s, fresh: r.best?.fresh, max: r.best?.sheet.max, track: r.best?.sheet.track, code: r.best?.code, library: r.best?.team } });
       } catch (e) { console.error(e); send({ error: 'The AI service is not answering. Try again in a moment.', key: 'ai_down' }); } finally { solving = false; res.end(); }
     },
   };

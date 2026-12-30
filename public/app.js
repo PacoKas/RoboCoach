@@ -8,9 +8,10 @@ const T = {
     promise: 'How RoboCoach helps', promise1: 'It never writes your program. In WRO, it has to be yours.', promise2: 'It gives you three hints per run: where to look, what to think about and what to try.', promise3: 'It does not ask for your name. Your question goes to an AI service, so do not write personal things.',
     login_title: 'For the coach', login_text: 'This part has solutions, so it needs a PIN. It appears when RoboCoach starts on your computer.', enter: 'Enter', logout: 'Leave',
     tab_solve: 'Solve a problem', tab_book: 'Rulebook', tab_plan: 'Training plan',
-    solve_title: 'What is your team stuck on?', solve_intro: 'RoboCoach looks for a solution, tests it in the simulator from four different starts and prepares a class, so your team can find it.', problem: 'Tell me the problem', ideas: ['The microphone falls when the robot turns', 'They cannot pick up the bottom cable', 'The instruments end on top of each other'], attach: 'Add the team’s program (optional)', solve_go: 'Solve it',
-    log_read: 'Understanding the problem', log_goal: g => `Goal: ${g}`, log_no: 'I cannot solve this one', log_team: 'I ran the team’s program from three starts', log_try: (n, p) => `Try ${n}: ${p}`, log_pass: (a, b) => (a === b ? `It worked from all ${b} starts` : a ? `It worked from ${a} of ${b} starts, so it is not reliable yet` : 'It did not work'), log_work: 'Writing and testing the next program', log_class: 'Preparing the class',
+    solve_title: 'What is your team stuck on?', solve_intro: 'RoboCoach looks for a solution, tests it in the simulator from four different starts and prepares a class, so your team can find it.', problem: 'Tell me the problem', ideas: ['The microphone falls when the robot turns', 'They cannot pick up the bottom cable', 'The notes change place and we take the wrong one', 'How do you get all the points?'], attach: 'Add the team’s program (optional)', solve_go: 'Solve it',
+    log_read: 'Understanding the problem', log_goal: g => `Goal: ${g}`, log_no: 'I cannot solve this one', log_team: 'I ran the team’s program from three starts', log_try: (p, n) => `${p}, try ${n}`, log_check: 'Testing the final program from 10 new starts', log_pass: (a, b) => (a === b ? `It worked from all ${b} starts` : a ? `It worked from ${a} of ${b} starts, so it is not reliable yet` : 'It did not work'), log_work: 'Writing and testing the next program', log_class: 'Preparing the class',
     solved: (p, t) => `Solved. The robot does it in ${t} seconds.`, partly: l => `I could not make this reliable: ${l}. This is my best try.`,
+    fresh: (a, b, p, m) => `${p} of ${m} points. I also tried it from ${b} starts I had not used: it worked in ${a}.`,
     play: 'Play', pause: 'Pause', time: 'Time', route: 'The route of the robot on the mat',
     cause: 'Why it fails', idea: 'What they should discover', questions: 'Ask your team', exercise: 'Exercise', success: 'How you know they understood',
     see_code: 'See the code', code_note: 'It is for you, to check a detail. In WRO, only the team may write its program.', open_pl: 'Open it in PistaLibre',
@@ -27,9 +28,10 @@ const T = {
     promise: 'Cómo te ayuda RoboCoach', promise1: 'Nunca escribe tu programa. En WRO tiene que ser tuyo.', promise2: 'Te da tres pistas por corrida: dónde mirar, en qué pensar y qué probar.', promise3: 'No te pide tu nombre. Tu pregunta se envía a un servicio de IA, así que no escribas cosas personales.',
     login_title: 'Para el maestro', login_text: 'Esta parte tiene soluciones, por eso pide un PIN. Aparece cuando inicias RoboCoach en tu computadora.', enter: 'Entrar', logout: 'Salir',
     tab_solve: 'Resolver un problema', tab_book: 'Reglamento', tab_plan: 'Plan de entrenamiento',
-    solve_title: '¿En qué se atoró tu equipo?', solve_intro: 'RoboCoach busca una solución, la prueba en el simulador desde cuatro salidas distintas y prepara una clase para que tu equipo la descubra.', problem: 'Cuéntame el problema', ideas: ['El micrófono se cae cuando el robot gira', 'No logran tomar el cable de abajo', 'Los instrumentos quedan encimados'], attach: 'Agregar el programa del equipo (opcional)', solve_go: 'Resolver',
-    log_read: 'Entendiendo el problema', log_goal: g => `Meta: ${g}`, log_no: 'Este no lo puedo resolver', log_team: 'Corrí el programa del equipo desde tres salidas', log_try: (n, p) => `Intento ${n}: ${p}`, log_pass: (a, b) => (a === b ? `Funcionó desde las ${b} salidas` : a ? `Funcionó desde ${a} de ${b} salidas, así que todavía no es confiable` : 'No funcionó'), log_work: 'Escribiendo y probando el siguiente programa', log_class: 'Preparando la clase',
+    solve_title: '¿En qué se atoró tu equipo?', solve_intro: 'RoboCoach busca una solución, la prueba en el simulador desde cuatro salidas distintas y prepara una clase para que tu equipo la descubra.', problem: 'Cuéntame el problema', ideas: ['El micrófono se cae cuando el robot gira', 'No logran tomar el cable de abajo', 'Las notas cambian de lugar y agarran la que no es', '¿Cómo se logran todos los puntos?'], attach: 'Agregar el programa del equipo (opcional)', solve_go: 'Resolver',
+    log_read: 'Entendiendo el problema', log_goal: g => `Meta: ${g}`, log_no: 'Este no lo puedo resolver', log_team: 'Corrí el programa del equipo desde tres salidas', log_try: (p, n) => `${p}, intento ${n}`, log_check: 'Probando el programa final desde 10 salidas nuevas', log_pass: (a, b) => (a === b ? `Funcionó desde las ${b} salidas` : a ? `Funcionó desde ${a} de ${b} salidas, así que todavía no es confiable` : 'No funcionó'), log_work: 'Escribiendo y probando el siguiente programa', log_class: 'Preparando la clase',
     solved: (p, t) => `Resuelto. El robot lo hace en ${t} segundos.`, partly: l => `No logré que esto fuera confiable: ${l}. Este es mi mejor intento.`,
+    fresh: (a, b, p, m) => `${p} de ${m} puntos. También lo probé desde ${b} salidas que no había usado: funcionó en ${a}.`,
     play: 'Ver', pause: 'Pausa', time: 'Tiempo', route: 'La ruta del robot en la pista',
     cause: 'Por qué falla', idea: 'Qué deben descubrir', questions: 'Pregúntale a tu equipo', exercise: 'Ejercicio', success: 'Cómo sabes que entendieron',
     see_code: 'Ver el código', code_note: 'Es para ti, por si quieres revisar un detalle. En WRO, solo el equipo puede escribir su programa.', open_pl: 'Abrirlo en PistaLibre',
@@ -124,16 +126,20 @@ async function progress(m) {
   if (m.error) throw Error(t.err[m.key] ?? m.error);
   if (m.understood) { const u = m.understood; if (!u.pieces.length) return say('bad', t.log_no, u.why_not); say('', t.log_goal(u.goal)); say('wait', t.log_work); }
   if (m.team) { say('', t.log_team, ...m.team.flatMap(s => (s.valid ? s.lost.map(l => `${l.name}: ${l.what}`) : [t.invalid[s.reason]])).filter((s, i, a) => a.indexOf(s) === i)); say('wait', t.log_work); }
-  if (m.step) { const s = m.step, all = s.passed === s.of; say(all ? 'ok' : 'bad', t.log_try(s.run, s.reason || s.piece), t.log_pass(s.passed, s.of), ...(all ? [] : s.failed)); say('wait', t.log_work); }
+  if (m.step) { const s = m.step, all = s.passed === s.of; say(all ? 'ok' : 'bad', t.log_try(await names(s.pieces), s.run), t.log_pass(s.passed, s.of), ...(all ? [] : [s.reason, ...s.failed].filter(Boolean))); say('wait', t.log_work); }
+  if (m.checking) say('wait', t.log_check);
   if (m.preparing) say('wait', t.log_class);
   if (m.done) await answer(m.done);
 }
 
+const names = async ids => { const { pieces } = await api('mat'); return ids.map(id => pieces.find(p => p.id === id)?.name[lang] ?? id).join(', '); };
+
 let film = null, playing = 0;
 async function answer(d) {
   $('#answer').hidden = false;
-  const { pieces, size } = await api('mat'), names = d.left.map(id => pieces.find(p => p.id === id)?.name[lang]).join(', ');
-  $('#verdict').textContent = d.solved ? t.solved(null, Math.round(d.time_s)) : t.partly(names);
+  const { pieces, size } = await api('mat'), left = await names(d.left);
+  $('#verdict').textContent = d.solved ? t.solved(null, Math.round(d.time_s)) : t.partly(left);
+  $('#fresh').textContent = d.fresh ? t.fresh(d.fresh.ok, d.fresh.of, d.total, d.max) : '';
   const L = d.lesson, list = (title, items) => el('section', {}, el('h3', { textContent: title }), el('ol', {}, ...items.map(s => el('li', { textContent: s })))), text = (title, s) => el('section', {}, el('h3', { textContent: title }), el('p', { textContent: s }));
   $('#lesson').replaceChildren(text(t.cause, L.cause), text(t.idea, L.idea), list(t.questions, L.questions), list(t.exercise, L.exercise), text(t.success, L.success));
   $('#code').open = false; $('#code pre').textContent = d.code ?? '';

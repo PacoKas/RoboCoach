@@ -8,7 +8,7 @@ const thinking = on => !MODEL.includes('nemotron') ? {} : on ? { chat_template_k
 const pause = ms => new Promise(ok => setTimeout(ok, ms));
 
 /** One turn of the model. Retries when the free service is busy. */
-export async function chat(messages, { tools, think = false, maxTokens = 12000, temperature = 0.3, tries = 4 } = {}) {
+export async function chat(messages, { tools, think = false, maxTokens = 12000, temperature = 0.3, tries = 4, patience = 150000 } = {}) {
   if (!KEY) throw Error('Set ROBOCOACH_LLM_KEY to your API key first.');
   for (let i = 1; ; i++) {
     let problem;
@@ -17,7 +17,7 @@ export async function chat(messages, { tools, think = false, maxTokens = 12000, 
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: 'Bearer ' + KEY },
         body: JSON.stringify({ model: MODEL, messages, tools, max_tokens: maxTokens, temperature, ...thinking(think) }),
-        signal: AbortSignal.timeout(150000),
+        signal: AbortSignal.timeout(patience),
       });
       if (res.ok) {
         const { choices: [c], usage } = await res.json();
